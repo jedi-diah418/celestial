@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000428">
+    <title>Celestial Navigator - Physics Puzzle Game</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- Matter.js for physics engine -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <!-- SunCalc for astronomical calculations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js"></script>
+</head>
+<body>
+    <!-- Main Menu Screen -->
+    <div id="mainMenu" class="screen active">
+        <div class="menu-container">
+            <h1 class="game-title">Celestial Navigator</h1>
+            <p class="game-subtitle">Navigate by the Stars</p>
+            <div class="celestial-indicator-preview"></div>
+            <div class="menu-buttons">
+                <button id="btnPlay" class="menu-btn primary">Play</button>
+                <button id="btnLevelSelect" class="menu-btn">Level Select</button>
+                <button id="btnHowToPlay" class="menu-btn">How to Play</button>
+                <button id="btnSettings" class="menu-btn">Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Level Select Screen -->
+    <div id="levelSelectScreen" class="screen">
+        <div class="screen-container">
+            <h2>Select Level</h2>
+            <div id="levelGrid" class="level-grid">
+                <!-- Levels will be populated by JavaScript -->
+            </div>
+            <button id="btnBackFromLevels" class="menu-btn">Back</button>
+        </div>
+    </div>
+
+    <!-- How to Play Screen -->
+    <div id="howToPlayScreen" class="screen">
+        <div class="screen-container scrollable">
+            <h2>How to Play</h2>
+            <div class="instructions">
+                <section>
+                    <h3>🎯 Objective</h3>
+                    <p>Navigate your celestial craft to the goal zone while managing your energy. Your craft is powered by real celestial bodies - the Sun during the day and the Moon at night!</p>
+                </section>
+
+                <section>
+                    <h3>📱 Controls</h3>
+                    <p><strong>Tilt your phone</strong> to move the craft. The physics engine responds to your device's orientation.</p>
+                    <ul>
+                        <li>Tilt forward: Move up</li>
+                        <li>Tilt backward: Move down</li>
+                        <li>Tilt left/right: Move left/right</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h3>⚡ Energy System</h3>
+                    <p>Your craft needs energy to survive. Energy depletes over time but recharges when you face the real Sun or Moon in the sky.</p>
+                    <p><strong>Look at the celestial indicator</strong> - it shows the direction to the Sun/Moon. Point your phone toward it to charge!</p>
+                </section>
+
+                <section>
+                    <h3>🧭 Navigation</h3>
+                    <p>The game uses your real location and device compass. The compass rose shows true cardinal directions (N, S, E, W).</p>
+                </section>
+
+                <section>
+                    <h3>🌞 Day vs 🌙 Night</h3>
+                    <p>The game adapts to real-world time:</p>
+                    <ul>
+                        <li><strong>Day Mode:</strong> Solar-powered, bright theme, shadow obstacles</li>
+                        <li><strong>Night Mode:</strong> Moon-powered, dark theme, starry sky</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h3>💡 Hints</h3>
+                    <p>Stuck? Use hints! Each level has 3 progressive hints that become more helpful.</p>
+                </section>
+            </div>
+            <button id="btnBackFromHowTo" class="menu-btn">Back</button>
+        </div>
+    </div>
+
+    <!-- Settings Screen -->
+    <div id="settingsScreen" class="screen">
+        <div class="screen-container scrollable">
+            <h2>Settings</h2>
+            <div class="settings-content">
+                <div class="setting-item">
+                    <label for="gyroSensitivity">Gyroscope Sensitivity</label>
+                    <input type="range" id="gyroSensitivity" min="0.5" max="2" step="0.1" value="1">
+                    <span id="gyroValue">1.0x</span>
+                </div>
+
+                <div class="setting-item">
+                    <label>
+                        <input type="checkbox" id="debugMode">
+                        Show Debug Info
+                    </label>
+                </div>
+
+                <div class="setting-item">
+                    <label>
+                        <input type="checkbox" id="arcadeMode">
+                        Arcade Mode (Virtual Sun - for indoor testing)
+                    </label>
+                </div>
+
+                <div class="setting-item">
+                    <h3>Manual Location</h3>
+                    <p class="setting-description">Override GPS with custom coordinates</p>
+                    <label>
+                        <input type="checkbox" id="manualLocationEnabled">
+                        Use Manual Location
+                    </label>
+                    <div id="manualLocationInputs" style="display:none; margin-top: 10px;">
+                        <input type="number" id="manualLat" placeholder="Latitude" step="0.0001" style="width: 100%; margin-bottom: 5px;">
+                        <input type="number" id="manualLon" placeholder="Longitude" step="0.0001" style="width: 100%;">
+                    </div>
+                </div>
+
+                <div class="setting-item">
+                    <button id="btnResetProgress" class="menu-btn danger">Reset All Progress</button>
+                </div>
+            </div>
+            <button id="btnBackFromSettings" class="menu-btn">Back</button>
+        </div>
+    </div>
+
+    <!-- Permission Request Screen -->
+    <div id="permissionScreen" class="screen">
+        <div class="screen-container">
+            <h2>Permissions Required</h2>
+            <div class="permissions-content">
+                <div class="permission-item">
+                    <span class="permission-icon">📱</span>
+                    <div>
+                        <h3>Device Orientation</h3>
+                        <p>Required for tilt controls and compass</p>
+                    </div>
+                </div>
+                <div class="permission-item">
+                    <span class="permission-icon">📍</span>
+                    <div>
+                        <h3>Location</h3>
+                        <p>Required to calculate real sun and moon positions</p>
+                    </div>
+                </div>
+                <p class="permission-note">Your location is only used for astronomical calculations and never leaves your device.</p>
+                <button id="btnRequestPermissions" class="menu-btn primary">Grant Permissions</button>
+                <button id="btnSkipPermissions" class="menu-btn">Skip (Use Arcade Mode)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="gameScreen" class="screen">
+        <!-- HUD -->
+        <div id="hud">
+            <div class="hud-top">
+                <button id="btnPause" class="hud-btn">⏸ Pause</button>
+                <div class="level-info">
+                    <span id="levelNumber">Level 1</span>
+                </div>
+                <button id="btnHint" class="hud-btn">💡 Hint</button>
+            </div>
+
+            <div class="hud-middle">
+                <!-- Energy Meter -->
+                <div class="energy-container">
+                    <div class="energy-label">Energy</div>
+                    <div class="energy-bar-bg">
+                        <div id="energyBar" class="energy-bar"></div>
+                    </div>
+                    <div id="chargingIndicator" class="charging-indicator">⚡ Charging</div>
+                </div>
+            </div>
+
+            <div class="hud-bottom">
+                <!-- Celestial Direction Indicator -->
+                <div class="celestial-indicator">
+                    <div id="celestialArrow" class="celestial-arrow"></div>
+                    <div id="celestialInfo" class="celestial-info">
+                        <span id="celestialBody">☀ Sun</span>
+                        <span id="celestialDirection">--°</span>
+                    </div>
+                </div>
+
+                <!-- Compass Rose -->
+                <div class="compass-container">
+                    <div id="compassRose" class="compass-rose">
+                        <div class="compass-cardinal north">N</div>
+                        <div class="compass-cardinal east">E</div>
+                        <div class="compass-cardinal south">S</div>
+                        <div class="compass-cardinal west">W</div>
+                        <div id="compassNeedle" class="compass-needle"></div>
+                    </div>
+                </div>
+
+                <!-- Tilt Indicator -->
+                <div class="tilt-indicator">
+                    <div id="tiltDot" class="tilt-dot"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Canvas -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Hint Overlay -->
+        <div id="hintOverlay" class="hint-overlay hidden">
+            <div class="hint-content">
+                <p id="hintText"></p>
+                <button id="btnCloseHint" class="menu-btn">Got it!</button>
+                <button id="btnNextHint" class="menu-btn">More Help</button>
+            </div>
+        </div>
+
+        <!-- Debug Info -->
+        <div id="debugInfo" class="debug-info hidden">
+            <div>Tilt: <span id="debugTilt">--</span></div>
+            <div>Heading: <span id="debugHeading">--</span></div>
+            <div>Sun Az: <span id="debugSunAz">--</span></div>
+            <div>Sun Alt: <span id="debugSunAlt">--</span></div>
+            <div>Lat/Lon: <span id="debugLocation">--</span></div>
+            <div>FPS: <span id="debugFPS">--</span></div>
+        </div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="pauseMenu" class="overlay-menu hidden">
+        <div class="menu-content">
+            <h2>Paused</h2>
+            <button id="btnResume" class="menu-btn primary">Resume</button>
+            <button id="btnRestartLevel" class="menu-btn">Restart Level</button>
+            <button id="btnQuitToMenu" class="menu-btn">Main Menu</button>
+        </div>
+    </div>
+
+    <!-- Level Complete Screen -->
+    <div id="levelCompleteScreen" class="overlay-menu hidden">
+        <div class="menu-content">
+            <h2>Level Complete! 🎉</h2>
+            <div class="level-stats">
+                <div class="stat-item">
+                    <span class="stat-label">Time:</span>
+                    <span id="completionTime">--</span>
+                </div>
+                <div class="stars-container">
+                    <span id="star1" class="star">☆</span>
+                    <span id="star2" class="star">☆</span>
+                    <span id="star3" class="star">☆</span>
+                </div>
+            </div>
+            <button id="btnNextLevel" class="menu-btn primary">Next Level</button>
+            <button id="btnRetryLevel" class="menu-btn">Retry</button>
+            <button id="btnMenuFromComplete" class="menu-btn">Main Menu</button>
+        </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameOverScreen" class="overlay-menu hidden">
+        <div class="menu-content">
+            <h2>Energy Depleted</h2>
+            <p>Your craft ran out of energy!</p>
+            <button id="btnRetryFromGameOver" class="menu-btn primary">Retry</button>
+            <button id="btnMenuFromGameOver" class="menu-btn">Main Menu</button>
+        </div>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="overlay-menu">
+        <div class="menu-content">
+            <div class="loading-spinner"></div>
+            <p id="loadingText">Initializing...</p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/storage.js"></script>
+    <script src="js/celestial.js"></script>
+    <script src="js/sensors.js"></script>
+    <script src="js/physics.js"></script>
+    <script src="js/levels.js"></script>
+    <script src="js/hints.js"></script>
+    <script src="js/effects.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
